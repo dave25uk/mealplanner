@@ -308,9 +308,8 @@ async function init() {
     }, { passive: false });
 
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(err => console.warn(err));
-        });
+        // The page has often finished loading by now, so this can't wait for its load event.
+        navigator.serviceWorker.register('./sw.js').catch(err => console.warn(err));
     }
 
     renderUI();
