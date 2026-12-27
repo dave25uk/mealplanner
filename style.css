@@ -4,13 +4,26 @@
     --accent: #007aff;
     --border: #d1d1d6;
     --danger: #ff3b30;
+    --app-height: 100dvh;
+    --app-short: 0px;
+}
+
+/* Opened from the home screen, iOS 26 and later lays the page out one status bar too short until it is dragged,
+   leaving a band at the bottom. 100lvh is the real screen there. In a Safari tab it isn't, so this is left alone. */
+@supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+        :root {
+            --app-height: min(100lvh, calc(100dvh + env(safe-area-inset-top)));
+            --app-short: calc(var(--app-height) - 100dvh);
+        }
+    }
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body {
     margin: 0; padding: 0;
-    height: 100%;
+    height: var(--app-height);
     width: 100%;
     font-family: -apple-system, sans-serif;
     background: var(--bg);
@@ -20,10 +33,19 @@ html, body {
 
 .app-container {
     position: fixed;
-    inset: 0;
+    top: 0; left: 0; right: 0;
+    height: var(--app-height);
     display: flex;
     flex-direction: column;
     background: var(--bg);
+}
+
+/* Behind the clock. iOS blurs the top of home screen apps unless a solid fixed box is there. */
+.status-strip {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: env(safe-area-inset-top);
+    background: var(--card);
+    z-index: 10;
 }
 
 header {
@@ -175,13 +197,13 @@ main {
 /* Modals */
 .modal {
     display: none; position: fixed; top: 0; left: 0;
-    width: 100%; height: 100%;
+    width: 100%; height: var(--app-height);
     background: rgba(0,0,0,0.4); z-index: 1000;
 }
 .modal-content {
     background: white;
     margin-top: 15%;
-    height: 85%;
+    height: calc(100% - 15vw);
     border-radius: 20px 20px 0 0;
     padding: 20px;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
@@ -300,7 +322,7 @@ main {
 
 .toast {
     position: fixed; left: 50%;
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: calc(130px + env(safe-area-inset-bottom) - var(--app-short));
     transform: translateX(-50%) translateY(10px);
     background: rgba(0,0,0,0.85); color: white;
     padding: 10px 16px; border-radius: 20px;
@@ -317,7 +339,8 @@ main {
     flex: 0 0 auto;
     display: flex;
     background: var(--card);
-    padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+    /* Just clear of the iPhone's home bar. */
+    padding: 8px 20px max(8px, calc(env(safe-area-inset-bottom) - 10px));
 }
 .view-toggle button {
     flex: 1;
@@ -345,6 +368,7 @@ body.shopping .view-toggle { border-top: 1px solid var(--border); }
     background: none; border: none; color: var(--accent);
     font-weight: 600; font-size: 15px; padding: 6px 0; cursor: pointer;
 }
+.shop-links { display: flex; gap: 18px; }
 .shop-form { display: flex; gap: 10px; }
 .shop-form .editor-input { min-width: 0; font-size: 17px; }
 .shop-ideas { display: flex; gap: 8px; overflow: hidden; }
@@ -362,7 +386,6 @@ body.shopping .view-toggle { border-top: 1px solid var(--border); }
     padding: 0 12px 16px;
 }
 .shop-aisle { font-size: 14px; color: #b0326a; margin: 16px 4px 6px; }
-.shop-aisle.ticked { color: #636366; }
 .shop-row { display: flex; background: var(--card); border-radius: 10px; margin-bottom: 5px; }
 .shop-tick {
     flex: 1; min-width: 0; min-height: 48px;

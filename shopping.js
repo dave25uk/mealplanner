@@ -6,10 +6,10 @@ const SHOP_QUEUE_KEY = 'shoppingQueue';
 const VIEW_KEY = 'mealPlannerView';
 const SHOP_OTHER = 19;
 const SHOP_KEEP_TICKED = 3 * 60 * 60 * 1000;
-// Something just ticked keeps its place for a moment, so the next tap doesn't land on the wrong thing.
-const SHOP_STAY = 2500;
+// Something ticked keeps its place for a minute, crossed out, and is then only under the Ticked off button.
+const SHOP_STAY = 60 * 1000;
 
-const shopStaying = new Map();
+let shopStayTimer = null;
 let shopSending = false;
 let shopFetchTimer = null;
 let shopDrawn = '';
@@ -111,7 +111,9 @@ function queueShopFetch() {
     shopFetchTimer = setTimeout(fetchShopping, 150);
 }
 
-function shopIsStaying(i) { return i.done_at && shopStaying.get(i.key) > Date.now(); }
+const shopAge = i => Date.now() - Date.parse(i.done_at);
+function shopIsStaying(i) { return i.done_at && Math.abs(shopAge(i)) < SHOP_STAY; }
+function shopTicked(items) { return items.filter(i => i.done_at && shopAge(i) < SHOP_KEEP_TICKED); }
 
 function showShopStatus() {
     const n = shopQueue().length;
@@ -128,14 +130,21 @@ function renderShopping() {
         items: items.filter(i => i.aisle === a.id && (!i.done_at || shopIsStaying(i)))
             .sort((x, y) => x.name.localeCompare(y.name))
     })).filter(g => g.items.length);
-    const ticked = items.filter(i => i.done_at && !shopIsStaying(i) && Date.now() - Date.parse(i.done_at) < SHOP_KEEP_TICKED);
-    if (ticked.length) groups.push({ name: 'Ticked off', items: ticked, ticked: true });
+    const ticked = shopTicked(items);
+    const button = document.getElementById('shop-ticked-btn');
+    button.hidden = !ticked.length;
+    button.textContent = `Ticked off (${ticked.length})`;
+    if (document.getElementById('shop-ticked-modal').style.display === 'block') renderShopTicked(ticked);
+
+    clearTimeout(shopStayTimer);
+    const ages = ticked.filter(shopIsStaying).map(shopAge);
+    if (ages.length) shopStayTimer = setTimeout(renderShopping, SHOP_STAY - Math.max(...ages) + 50);
 
     const look = JSON.stringify(groups);
     if (look === shopDrawn) return;
     shopDrawn = look;
     list.replaceChildren();
-    if (!groups.some(g => !g.ticked)) {
+    if (!groups.length) {
         const empty = document.createElement('p');
         empty.className = 'popular-empty';
         empty.textContent = 'Nothing to buy';
@@ -143,11 +152,23 @@ function renderShopping() {
     }
     for (const g of groups) {
         const h = document.createElement('h2');
-        h.className = 'shop-aisle' + (g.ticked ? ' ticked' : '');
+        h.className = 'shop-aisle';
         h.textContent = g.name;
         list.appendChild(h);
         for (const i of g.items) list.appendChild(shopRow(i));
     }
+}
+
+function renderShopTicked(ticked) {
+    if (!ticked.length) return closeShopModals();
+    document.getElementById('shop-ticked-list').replaceChildren(...ticked.map(i => {
+        const b = document.createElement('button');
+        b.className = 'shop-choice';
+        b.textContent = i.name;
+        b.setAttribute('aria-label', 'Put back ' + i.name);
+        b.addEventListener('click', () => shopChange({ type: 'tick', key: i.key, done_at: null }));
+        return b;
+    }));
 }
 
 function shopRow(item) {
@@ -169,12 +190,7 @@ function shopRow(item) {
         return row;
     }
     tick.addEventListener('click', () => {
-        const done = !item.done_at;
-        if (done) {
-            shopStaying.set(item.key, Date.now() + SHOP_STAY);
-            setTimeout(renderShopping, SHOP_STAY + 50);
-        }
-        shopChange({ type: 'tick', key: item.key, done_at: done ? new Date().toISOString() : null });
+        shopChange({ type: 'tick', key: item.key, done_at: item.done_at ? null : new Date().toISOString() });
     });
     const more = document.createElement('button');
     more.className = 'shop-more';
@@ -203,7 +219,7 @@ function openShopItem(item) {
 }
 
 function closeShopModals() {
-    for (const id of ['shop-item-modal', 'shop-order-modal']) document.getElementById(id).style.display = 'none';
+    for (const id of ['shop-item-modal', 'shop-order-modal', 'shop-ticked-modal']) document.getElementById(id).style.display = 'none';
 }
 
 function renderShopOrder() {
@@ -291,6 +307,10 @@ function initShopping() {
     document.getElementById('shop-remove-btn').addEventListener('click', () => {
         closeShopModals();
         shopChange({ type: 'remove', key: shopChosen.key });
+    });
+    document.getElementById('shop-ticked-btn').addEventListener('click', () => {
+        document.getElementById('shop-ticked-modal').style.display = 'block';
+        renderShopping();
     });
     document.getElementById('shop-order-btn').addEventListener('click', () => {
         renderShopOrder();

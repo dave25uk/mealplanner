@@ -11,6 +11,7 @@
     <meta name="theme-color" content="#f2f2f7">
 </head>
 <body>
+    <div class="status-strip" aria-hidden="true"></div>
     <div class="app-container">
         <header>
             <div class="header-top">
@@ -29,7 +30,10 @@
             <div class="shop-header">
                 <div class="header-top">
                     <h1>Shopping</h1>
-                    <button id="shop-order-btn" class="shop-order-btn">Aisle order</button>
+                    <div class="shop-links">
+                        <button id="shop-ticked-btn" class="shop-order-btn" hidden></button>
+                        <button id="shop-order-btn" class="shop-order-btn">Aisle order</button>
+                    </div>
                 </div>
                 <form id="shop-form" class="shop-form">
                     <input type="text" id="shop-input" class="editor-input" placeholder="Add something..."
@@ -115,6 +119,17 @@
             <button id="shop-remove-btn" class="shop-choice remove">Remove from list</button>
             <p class="popular-subtitle">Or choose its aisle. It will go there next time too.</p>
             <div id="shop-item-aisles"></div>
+        </div>
+    </div>
+
+    <div id="shop-ticked-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Ticked off</h3>
+                <button data-close="shop-ticked-modal" class="close-modal-btn">Done</button>
+            </div>
+            <p class="popular-subtitle">The last 3 hours. Tap something to put it back.</p>
+            <div id="shop-ticked-list"></div>
         </div>
     </div>
 
