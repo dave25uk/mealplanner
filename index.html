@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Dinner Plan</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=14">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#f2f2f7">
@@ -25,10 +25,32 @@
             <div id="calendar-wrapper"></div>
         </main>
 
+        <section id="shopping-view">
+            <div class="shop-header">
+                <div class="header-top">
+                    <h1>Shopping</h1>
+                    <button id="shop-order-btn" class="shop-order-btn">Aisle order</button>
+                </div>
+                <form id="shop-form" class="shop-form">
+                    <input type="text" id="shop-input" class="editor-input" placeholder="Add something..."
+                           aria-label="Add something" autocomplete="off" enterkeyhint="done" maxlength="80">
+                    <button type="submit" class="editor-add-btn">Add</button>
+                </form>
+                <div id="shop-ideas" class="shop-ideas"></div>
+                <div id="shop-status" class="shop-status" role="status"></div>
+            </div>
+            <div id="shop-list"></div>
+        </section>
+
         <nav class="bottom-nav">
             <button class="secondary-btn" id="popular-btn">Popular</button>
             <button class="manage-btn" id="manage-meals-btn">Edit Meals</button>
         </nav>
+
+        <div class="view-toggle" id="view-toggle">
+            <button data-view="dinners" class="active" aria-pressed="true">Dinners</button>
+            <button data-view="shopping" aria-pressed="false">Shopping</button>
+        </div>
     </div>
 
     <div id="picker-modal" class="modal">
@@ -84,9 +106,33 @@
         </div>
     </div>
 
+    <div id="shop-item-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="shop-item-title"></h3>
+                <button data-close="shop-item-modal" class="close-modal-btn grey">Cancel</button>
+            </div>
+            <button id="shop-remove-btn" class="shop-choice remove">Remove from list</button>
+            <p class="popular-subtitle">Or choose its aisle. It will go there next time too.</p>
+            <div id="shop-item-aisles"></div>
+        </div>
+    </div>
+
+    <div id="shop-order-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Aisle order</h3>
+                <button data-close="shop-order-modal" class="close-modal-btn">Done</button>
+            </div>
+            <p class="popular-subtitle">Put these in the order you walk round your shop.</p>
+            <div id="shop-order-list"></div>
+        </div>
+    </div>
+
     <div id="toast" class="toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=14"></script>
+    <script src="shopping.js?v=14"></script>
 </body>
 </html>

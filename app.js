@@ -303,7 +303,7 @@ async function init() {
     });
 
     document.addEventListener('touchmove', e => {
-        if (e.target.closest('.modal-content') || e.target.closest('#calendar-container')) return;
+        if (e.target.closest('.modal-content') || e.target.closest('#calendar-container') || e.target.closest('#shop-list')) return;
         e.preventDefault();
     }, { passive: false });
 

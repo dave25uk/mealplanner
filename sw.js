@@ -1,9 +1,10 @@
-const CACHE = 'meal-planner-v13';
+const CACHE = 'meal-planner-v14';
 const ASSETS = [
     './',
     './index.html',
-    './style.css',
-    './app.js',
+    './style.css?v=14',
+    './app.js?v=14',
+    './shopping.js?v=14',
     './manifest.json',
     'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
