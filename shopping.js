@@ -6,10 +6,16 @@ const SHOP_QUEUE_KEY = 'shoppingQueue';
 const VIEW_KEY = 'mealPlannerView';
 const SHOP_OTHER = 19;
 const SHOP_KEEP_TICKED = 3 * 60 * 60 * 1000;
-// Something ticked keeps its place for a minute, crossed out, and is then only under the Ticked off button.
+// The latest thing ticked keeps its place, crossed out, until another is ticked or a minute has gone. After that it is
+// only under the Ticked off button.
 const SHOP_STAY = 60 * 1000;
+// Taps this soon after the list moves were meant for whatever was there before.
+const SHOP_SETTLING = 500;
 
 let shopStayTimer = null;
+let shopPassed = 0;
+let shopPlaces = '';
+let shopMoved = -SHOP_SETTLING;
 let shopSending = false;
 let shopFetchTimer = null;
 let shopDrawn = '';
@@ -112,7 +118,15 @@ function queueShopFetch() {
 }
 
 const shopAge = i => Date.now() - Date.parse(i.done_at);
-function shopIsStaying(i) { return i.done_at && Math.abs(shopAge(i)) < SHOP_STAY; }
+/** The ticked thing still in its place. Those before it have left, and don't come back if this one is put back. */
+function shopStaying(items) {
+    const at = i => Date.parse(i.done_at);
+    const done = items.filter(i => i.done_at).sort((x, y) => at(y) - at(x));
+    const last = done[0];
+    if (!last || at(last) <= shopPassed || Math.abs(shopAge(last)) >= SHOP_STAY) return null;
+    if (done[1]) shopPassed = Math.max(shopPassed, at(done[1]));
+    return last;
+}
 function shopTicked(items) { return items.filter(i => i.done_at && shopAge(i) < SHOP_KEEP_TICKED); }
 
 function showShopStatus() {
@@ -125,9 +139,10 @@ function renderShopping() {
     showShopStatus();
     const { aisles, items } = shopNow();
     const list = document.getElementById('shop-list');
+    const staying = shopStaying(items);
     const groups = aisles.map(a => ({
         name: a.name,
-        items: items.filter(i => i.aisle === a.id && (!i.done_at || shopIsStaying(i)))
+        items: items.filter(i => i.aisle === a.id && (!i.done_at || i === staying))
             .sort((x, y) => x.name.localeCompare(y.name))
     })).filter(g => g.items.length);
     const ticked = shopTicked(items);
@@ -137,12 +152,14 @@ function renderShopping() {
     if (document.getElementById('shop-ticked-modal').style.display === 'block') renderShopTicked(ticked);
 
     clearTimeout(shopStayTimer);
-    const ages = ticked.filter(shopIsStaying).map(shopAge);
-    if (ages.length) shopStayTimer = setTimeout(renderShopping, SHOP_STAY - Math.max(...ages) + 50);
+    if (staying) shopStayTimer = setTimeout(renderShopping, SHOP_STAY - shopAge(staying) + 50);
 
     const look = JSON.stringify(groups);
     if (look === shopDrawn) return;
     shopDrawn = look;
+    const places = JSON.stringify(groups.map(g => g.items.map(i => i.key)));
+    if (places !== shopPlaces) shopMoved = performance.now();
+    shopPlaces = places;
     list.replaceChildren();
     if (!groups.length) {
         const empty = document.createElement('p');
@@ -304,6 +321,9 @@ function initShopping() {
         addShopping(document.getElementById('shop-input').value);
     });
     document.getElementById('shop-input').addEventListener('input', renderShopIdeas);
+    document.getElementById('shop-list').addEventListener('click', e => {
+        if (performance.now() - shopMoved < SHOP_SETTLING) e.stopPropagation();
+    }, true);
     document.getElementById('shop-remove-btn').addEventListener('click', () => {
         closeShopModals();
         shopChange({ type: 'remove', key: shopChosen.key });
