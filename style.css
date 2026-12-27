@@ -6,6 +6,12 @@
     --danger: #ff3b30;
     --app-height: 100dvh;
     --app-short: 0px;
+    --strip: 0px;
+}
+
+/* Only when opened from the home screen. With the ordinary status bar the page starts below the clock and has no inset. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    :root { --strip: max(11px, env(safe-area-inset-top, 0px)); }
 }
 
 /* Opened from the home screen, iOS 26 and later lays the page out one status bar too short until it is dragged,
@@ -40,11 +46,12 @@ html, body {
     background: var(--bg);
 }
 
-/* Behind the clock. iOS blurs the top of home screen apps unless a solid fixed box is there. */
+/* iOS blurs the top of home screen apps unless a solid fixed box is there. The same fix as in nursery-prices. */
 .status-strip {
     position: fixed; top: 0; left: 0; right: 0;
-    height: env(safe-area-inset-top);
+    height: var(--strip);
     background: var(--card);
+    pointer-events: none;
     z-index: 10;
 }
 
@@ -52,7 +59,7 @@ header {
     flex: 0 0 auto;
     background: var(--card);
     padding: 8px 15px 6px;
-    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-top: calc(8px + var(--strip));
     border-bottom: 1px solid var(--border);
 }
 
@@ -360,7 +367,7 @@ body.shopping .view-toggle { border-top: 1px solid var(--border); }
 .shop-header {
     flex: 0 0 auto;
     background: var(--card);
-    padding: calc(8px + env(safe-area-inset-top)) 15px 8px;
+    padding: calc(8px + var(--strip)) 15px 8px;
     border-bottom: 1px solid var(--border);
 }
 .shop-header h1 { font-size: 20px; margin: 0; }
